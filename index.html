@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Kıble Pusulası</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1b2a' stroke='%23c9a24b' stroke-width='1.5'/%3E%3Cpath d='M16 4 L19 16 L16 28 L13 16 Z' fill='%23c9a24b'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#0a1622;
+    --navy-1:#0d1b2a;
+    --navy-2:#15293b;
+    --plate:#132436;
+    --plate-edge:#1f3a52;
+    --brass:#c9a24b;
+    --brass-bright:#e6c877;
+    --brass-dim:#8a7038;
+    --ivory:#eef1ea;
+    --steel:#8fa3b3;
+    --sage:#6fae8c;
+    --sage-bright:#9bd6b4;
+    --danger:#c97b6a;
+    --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-data: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: radial-gradient(ellipse 120% 80% at 50% -10%, var(--navy-2), var(--navy-1) 55%, var(--ink) 100%);
+    color: var(--ivory);
+    font-family: var(--font-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body{
+    display:flex;
+    justify-content:center;
+    padding: 28px 16px 40px;
+  }
+
+  .app{
+    width:100%;
+    max-width: 420px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom: 22px;
+  }
+
+  .eyebrow{
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: var(--brass);
+    text-transform: uppercase;
+    margin: 0 0 8px;
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 26px;
+    letter-spacing: 0.01em;
+    margin: 0 0 6px;
+    color: var(--ivory);
+  }
+
+  .subtitle{
+    font-size: 13px;
+    color: var(--steel);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  /* ---------- Dial ---------- */
+
+  .dial-wrap{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    margin: 28px auto 18px;
+    filter: drop-shadow(0 18px 30px rgba(0,0,0,0.45));
+  }
+
+  .dial-wrap.idle .rose,
+  .dial-wrap.idle .fixed-pointer{
+    opacity: 0.35;
+  }
+
+  svg.dial{
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .rim-outer{ fill: var(--plate); stroke: var(--plate-edge); stroke-width: 1; }
+  .rim-face{ fill: var(--navy-2); }
+
+  .tick-minor{ stroke: var(--brass-dim); stroke-width: 1; }
+  .tick-major{ stroke: var(--brass); stroke-width: 1.6; }
+
+  .rose{
+    transform-origin: 150px 150px;
+    transition: transform 0.35s cubic-bezier(.22,.9,.32,1);
+  }
+
+  .cardinal{
+    font-family: var(--font-data);
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--brass-bright);
+    text-anchor: middle;
+    dominant-baseline: middle;
+    letter-spacing: 0.05em;
+  }
+  .cardinal.n{ fill: var(--ivory); }
+
+  .interc{
+    font-family: var(--font-data);
+    font-size: 8px;
+    fill: var(--brass-dim);
+    text-anchor: middle;
+    dominant-baseline: middle;
+    letter-spacing: 0.05em;
+  }
+
+  .qibla-line{
+    stroke: var(--brass-bright);
+    stroke-width: 2;
+    stroke-linecap: round;
+    transition: stroke 0.3s ease, opacity 0.3s ease;
+  }
+
+  .kaaba-icon rect{ fill: var(--ink); stroke: var(--brass-bright); stroke-width: 1; }
+  .kaaba-icon .band{ fill: var(--brass-bright); }
+  .kaaba-icon{ transition: filter 0.3s ease; }
+
+  .hub-outer{ fill: var(--plate); stroke: var(--brass-dim); stroke-width: 1; }
+  .hub-inner{ fill: var(--navy-1); stroke: var(--brass); stroke-width: 1; }
+  .hub-jewel{ fill: var(--brass-bright); }
+
+  .fixed-pointer{
+    fill: var(--brass-bright);
+    transition: fill 0.3s ease;
+  }
+  .fixed-line{
+    stroke: var(--brass-dim);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    transition: stroke 0.3s ease;
+  }
+
+  .align-ring{
+    fill: none;
+    stroke: var(--sage-bright);
+    stroke-width: 2;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .dial-wrap.aligned .align-ring{
+    opacity: 0.9;
+    animation: pulse-ring 1.8s ease-in-out infinite;
+  }
+  .dial-wrap.aligned .fixed-pointer{ fill: var(--sage-bright); }
+  .dial-wrap.aligned .fixed-line{ stroke: var(--sage); }
+  .dial-wrap.aligned .qibla-line{ stroke: var(--sage-bright); }
+  .dial-wrap.aligned .kaaba-icon{ filter: drop-shadow(0 0 4px rgba(155,214,180,0.8)); }
+
+  @keyframes pulse-ring{
+    0%, 100% { opacity: 0.55; stroke-width: 2; }
+    50% { opacity: 1; stroke-width: 3; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .rose{ transition: none; }
+    .dial-wrap.aligned .align-ring{ animation: none; opacity: 0.9; }
+  }
+
+  /* ---------- Status ---------- */
+
+  .status{
+    text-align:center;
+    font-size: 13px;
+    color: var(--steel);
+    min-height: 18px;
+    margin-bottom: 18px;
+    line-height: 1.5;
+    padding: 0 10px;
+  }
+  .status.ok{ color: var(--sage-bright); }
+  .status.warn{ color: var(--danger); }
+
+  /* ---------- Data plate ---------- */
+
+  .plate{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    background: linear-gradient(180deg, var(--plate), var(--navy-1));
+    border: 1px solid var(--plate-edge);
+    border-radius: 10px;
+    overflow:hidden;
+    margin-bottom: 20px;
+  }
+  .cell{
+    padding: 14px 8px;
+    text-align:center;
+    border-left: 1px solid var(--plate-edge);
+  }
+  .cell:first-child{ border-left: none; }
+  .cell .label{
+    font-family: var(--font-data);
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: var(--brass-dim);
+    text-transform: uppercase;
+    margin: 0 0 6px;
+  }
+  .cell .value{
+    font-family: var(--font-data);
+    font-size: 15px;
+    color: var(--ivory);
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .cell .caption{
+    font-size: 9px;
+    color: var(--steel);
+    margin: 4px 0 0;
+  }
+
+  /* ---------- Buttons ---------- */
+
+  .actions{
+    display:flex;
+    flex-direction:column;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  button{
+    font-family: var(--font-ui);
+    font-size: 14.5px;
+    font-weight: 600;
+    border-radius: 9px;
+    padding: 14px 18px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    letter-spacing: 0.01em;
+  }
+
+  button:focus-visible{
+    outline: 2px solid var(--brass-bright);
+    outline-offset: 2px;
+  }
+
+  .btn-primary{
+    background: linear-gradient(180deg, var(--brass-bright), var(--brass-dim));
+    color: var(--ink);
+    box-shadow: 0 8px 18px rgba(201,162,75,0.22);
+  }
+  .btn-primary:active{ transform: translateY(1px); }
+
+  .btn-secondary{
+    background: transparent;
+    color: var(--brass-bright);
+    border-color: var(--brass-dim);
+  }
+  .btn-secondary:active{ transform: translateY(1px); }
+
+  .btn-ghost{
+    background: transparent;
+    color: var(--steel);
+    border: none;
+    font-weight: 500;
+    font-size: 13px;
+    padding: 8px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .hidden{ display:none !important; }
+
+  footer{
+    text-align:center;
+    font-size: 11.5px;
+    color: var(--steel);
+    line-height: 1.6;
+    opacity: 0.75;
+    padding: 0 6px;
+  }
+  footer strong{ color: var(--brass-dim); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <p class="eyebrow">Kıble Pusulası</p>
+    <h1>Yönünü Bul</h1>
+    <p class="subtitle">Konumundan Kâbe'ye olan yönü ve mesafeyi hesaplar.</p>
+  </header>
+
+  <div class="dial-wrap idle" id="dialWrap">
+    <svg class="dial" viewBox="0 0 300 300">
+      <circle class="rim-outer" cx="150" cy="150" r="148"/>
+      <circle class="rim-face" cx="150" cy="150" r="132"/>
+      <circle class="align-ring" cx="150" cy="150" r="140"/>
+
+      <g class="rose" id="rose">
+        <!-- ticks injected by JS -->
+        <g id="ticks"></g>
+        <!-- cardinal / intercardinal labels injected by JS -->
+        <g id="labels"></g>
+
+        <!-- qibla needle + kaaba glyph, positioned by JS via rotation group -->
+        <g id="qiblaGroup">
+          <line class="qibla-line" id="qiblaLine" x1="150" y1="150" x2="150" y2="40"/>
+          <g class="kaaba-icon" id="kaabaIcon">
+            <rect x="-10" y="-10" width="20" height="20" rx="2"/>
+            <rect class="band" x="-10" y="-4" width="20" height="4"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- fixed elements (do not rotate): top pointer = current facing direction -->
+      <line class="fixed-line" x1="150" y1="150" x2="150" y2="18"/>
+      <path class="fixed-pointer" d="M150 8 L158 24 L142 24 Z"/>
+
+      <!-- hub -->
+      <circle class="hub-outer" cx="150" cy="150" r="16"/>
+      <circle class="hub-inner" cx="150" cy="150" r="11"/>
+      <circle class="hub-jewel" cx="150" cy="150" r="3"/>
+    </svg>
+  </div>
+
+  <p class="status" id="status">Konumunu bularak başla.</p>
+
+  <div class="plate">
+    <div class="cell">
+      <p class="label">Yön</p>
+      <p class="value" id="valBearing">—</p>
+      <p class="caption">Kuzeyden °</p>
+    </div>
+    <div class="cell">
+      <p class="label">Mesafe</p>
+      <p class="value" id="valDistance">—</p>
+      <p class="caption">Kâbe'ye</p>
+    </div>
+    <div class="cell">
+      <p class="label">Konum</p>
+      <p class="value" id="valLocation">—</p>
+      <p class="caption">enlem, boylam</p>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary" id="btnLocate">Konumumu Bul</button>
+    <button class="btn-secondary hidden" id="btnCompass">Pusulayı Etkinleştir</button>
+    <button class="btn-ghost hidden" id="btnRefresh">Konumu yenile</button>
+  </div>
+
+  <footer>
+    Bu araç yalnızca GPS ve pusula sensörlerini kullanır; her şey cihazında çalışır, hiçbir veri dışarı gönderilmez.<br>
+    Pusula sapma yapıyorsa cihazını yatay tutup <strong>8 çizerek</strong> kalibre et.<br>
+    Uygulama gibi kullanmak için tarayıcı menüsünden <strong>"Ana Ekrana Ekle"</strong> seçeneğini kullanabilirsin.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KAABA_LAT = 21.4225;
+  var KAABA_LON = 39.8262;
+  var ALIGN_THRESHOLD = 6; // degrees
+
+  var dialWrap = document.getElementById('dialWrap');
+  var rose = document.getElementById('rose');
+  var statusEl = document.getElementById('status');
+  var valBearing = document.getElementById('valBearing');
+  var valDistance = document.getElementById('valDistance');
+  var valLocation = document.getElementById('valLocation');
+  var btnLocate = document.getElementById('btnLocate');
+  var btnCompass = document.getElementById('btnCompass');
+  var btnRefresh = document.getElementById('btnRefresh');
+  var ticksGroup = document.getElementById('ticks');
+  var labelsGroup = document.getElementById('labels');
+  var qiblaGroup = document.getElementById('qiblaGroup');
+
+  var qiblaBearing = null;
+  var lastHeading = null;
+  var compassActive = false;
+
+  var CX = 150, CY = 150;
+
+  function toRad(d){ return d * Math.PI / 180; }
+  function polar(angleDeg, r){
+    var a = toRad(angleDeg);
+    return { x: CX + r * Math.sin(a), y: CY - r * Math.cos(a) };
+  }
+
+  function buildDial(){
+    var ticksHtml = '';
+    for (var deg = 0; deg < 360; deg += 5){
+      var major = (deg % 30 === 0);
+      var outerR = 132, innerR = major ? 116 : 122;
+      var p1 = polar(deg, outerR);
+      var p2 = polar(deg, innerR);
+      ticksHtml += '<line class="' + (major ? 'tick-major' : 'tick-minor') + '" x1="' + p1.x.toFixed(1) + '" y1="' + p1.y.toFixed(1) + '" x2="' + p2.x.toFixed(1) + '" y2="' + p2.y.toFixed(1) + '"/>';
+    }
+    ticksGroup.innerHTML = ticksHtml;
+
+    var cardinals = [
+      {deg:0, t:'K', cls:'cardinal n'},
+      {deg:90, t:'D', cls:'cardinal'},
+      {deg:180, t:'G', cls:'cardinal'},
+      {deg:270, t:'B', cls:'cardinal'}
+    ];
+    var intercs = [
+      {deg:45, t:'KD'}, {deg:135, t:'GD'}, {deg:225, t:'GB'}, {deg:315, t:'KB'}
+    ];
+
+    var labelsHtml = '';
+    cardinals.forEach(function(c){
+      var p = polar(c.deg, 100);
+      labelsHtml += '<text class="' + c.cls + '" x="' + p.x.toFixed(1) + '" y="' + p.y.toFixed(1) + '">' + c.t + '</text>';
+    });
+    intercs.forEach(function(c){
+      var p = polar(c.deg, 105);
+      labelsHtml += '<text class="interc" x="' + p.x.toFixed(1) + '" y="' + p.y.toFixed(1) + '">' + c.t + '</text>';
+    });
+    labelsGroup.innerHTML = labelsHtml;
+  }
+
+  function placeQiblaGroup(bearing){
+    // position the qibla line + kaaba icon at `bearing` degrees clockwise from top,
+    // within the rose's own (unrotated) coordinate frame.
+    var tip = polar(bearing, 118);
+    document.getElementById('qiblaLine').setAttribute('x2', tip.x.toFixed(1));
+    document.getElementById('qiblaLine').setAttribute('y2', tip.y.toFixed(1));
+    document.getElementById('kaabaIcon').setAttribute('transform', 'translate(' + tip.x.toFixed(1) + ',' + tip.y.toFixed(1) + ')');
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2){
+    var R = 6371;
+    var dLat = toRad(lat2 - lat1);
+    var dLon = toRad(lon2 - lon1);
+    var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+    var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  }
+
+  function bearingTo(lat1, lon1, lat2, lon2){
+    var phi1 = toRad(lat1), phi2 = toRad(lat2);
+    var dLon = toRad(lon2 - lon1);
+    var y = Math.sin(dLon) * Math.cos(phi2);
+    var x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon);
+    var brng = Math.atan2(y, x) * 180 / Math.PI;
+    return (brng + 360) % 360;
+  }
+
+  function setStatus(text, kind){
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function normalizeDiff(d){
+    d = ((d + 180) % 360 + 360) % 360 - 180;
+    return d;
+  }
+
+  function updateAlignment(heading){
+    if (qiblaBearing === null) return;
+    var diff = normalizeDiff(qiblaBearing - heading);
+    if (Math.abs(diff) <= ALIGN_THRESHOLD){
+      dialWrap.classList.add('aligned');
+      setStatus('Kıble yönünü buldun.', 'ok');
+    } else {
+      dialWrap.classList.remove('aligned');
+      setStatus('Cihazını çevir, ok yukarıdaki işaretle çakışsın.');
+    }
+  }
+
+  function onOrientation(e){
+    var heading;
+    if (typeof e.webkitCompassHeading === 'number'){
+      heading = e.webkitCompassHeading;
+    } else if (e.alpha !== null && e.alpha !== undefined){
+      heading = 360 - e.alpha;
+    } else {
+      return;
+    }
+    heading = (heading + 360) % 360;
+
+    if (lastHeading === null){
+      lastHeading = heading;
+    }
+    var delta = heading - (lastHeading % 360 + 360) % 360;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    var unwrapped = (window.__unwrappedHeading === undefined ? heading : window.__unwrappedHeading + delta);
+    window.__unwrappedHeading = unwrapped;
+    lastHeading = heading;
+
+    rose.style.transform = 'rotate(' + (-unwrapped).toFixed(1) + 'deg)';
+    updateAlignment(heading);
+  }
+
+  function startCompass(){
+    if (compassActive) return;
+    window.addEventListener('deviceorientationabsolute', onOrientation, true);
+    window.addEventListener('deviceorientation', onOrientation, true);
+    compassActive = true;
+    dialWrap.classList.remove('idle');
+  }
+
+  function requestCompassPermission(){
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function'){
+      DeviceOrientationEvent.requestPermission().then(function(resp){
+        if (resp === 'granted'){
+          startCompass();
+          btnCompass.classList.add('hidden');
+        } else {
+          setStatus('Pusula izni verilmedi. Yön değeri sabit olarak gösteriliyor.', 'warn');
+        }
+      }).catch(function(){
+        setStatus('Pusula başlatılamadı. Yön değeri sabit olarak gösteriliyor.', 'warn');
+      });
+    } else {
+      startCompass();
+      btnCompass.classList.add('hidden');
+    }
+  }
+
+  function handlePosition(pos){
+    var lat = pos.coords.latitude;
+    var lon = pos.coords.longitude;
+
+    qiblaBearing = bearingTo(lat, lon, KAABA_LAT, KAABA_LON);
+    var distance = haversineKm(lat, lon, KAABA_LAT, KAABA_LON);
+
+    placeQiblaGroup(qiblaBearing);
+
+    valBearing.textContent = qiblaBearing.toFixed(1) + '°';
+    valDistance.textContent = Math.round(distance).toLocaleString('tr-TR') + ' km';
+    valLocation.textContent = lat.toFixed(3) + ', ' + lon.toFixed(3);
+
+    dialWrap.classList.remove('idle');
+    btnRefresh.classList.remove('hidden');
+
+    var needsIOSPermission = typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function';
+
+    if (needsIOSPermission){
+      btnCompass.classList.remove('hidden');
+      setStatus('Pusulayı etkinleştir, sonra cihazını çevirerek yönü bul.');
+    } else if (window.DeviceOrientationEvent){
+      startCompass();
+      setStatus('Cihazını çevir, ok yukarıdaki işaretle çakışsın.');
+    } else {
+      setStatus('Bu cihazda pusula sensörü bulunamadı. Yukarıdaki açı değerini kullan.', 'warn');
+    }
+  }
+
+  function handleLocationError(err){
+    var msg = 'Konum alınamadı. Konum iznini kontrol edip tekrar dene.';
+    if (err && err.code === 1) msg = 'Konum izni reddedildi. Tarayıcı ayarlarından izin ver.';
+    else if (err && err.code === 3) msg = 'Konum alma zaman aşımına uğradı. Tekrar dene.';
+    setStatus(msg, 'warn');
+  }
+
+  function locate(){
+    if (!navigator.geolocation){
+      setStatus('Bu tarayıcı konum servislerini desteklemiyor.', 'warn');
+      return;
+    }
+    setStatus('Konum aranıyor…');
+    navigator.geolocation.getCurrentPosition(handlePosition, handleLocationError, {
+      enableHighAccuracy: true,
+      timeout: 12000,
+      maximumAge: 60000
+    });
+  }
+
+  btnLocate.addEventListener('click', locate);
+  btnRefresh.addEventListener('click', locate);
+  btnCompass.addEventListener('click', requestCompassPermission);
+
+  buildDial();
+})();
+</script>
+</body>
+</html>
